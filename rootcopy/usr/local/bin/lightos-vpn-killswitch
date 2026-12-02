@@ -691,9 +691,13 @@ case "$cmd" in
         if cmdline_has_disable || [ "${KILLSWITCH_ENABLED:-1}" = "0" ]; then
             exit 0
         fi
+        if [ "${KILLSWITCH_REQUIRE_PROFILE:-1}" = "1" ] && ! have_real_profile; then
+            exit 0
+        fi
         enable_killswitch
         ;;
     enable|start|lock)
+        have_real_profile || log_msg "WARNING: no VPN profile imported; all internet will be blocked until you import one."
         enable_killswitch
         ;;
     disable|stop|unlock)
