@@ -533,16 +533,27 @@ connect_vpn() {
         return 0
     fi
 
-    if is_openvpn_running; then
-        log_msg "OpenVPN is already running."
-        return 0
+    if profile_needs_auth "$profile" && [ ! -s "$AUTH_FILE" ]; then
+        log_msg "Profile ${profile} needs a username and password. Run: lightos-vpn-killswitch credentials (or use the VPN app)."
+        return 1
+    fi
+
+    # Resolve VPN server names now (DNS is blocked once the switch is armed),
+    # then lock down and whitelist exactly those addresses.
+    resolve_remote_hosts || log_msg "Could not resolve every VPN server name yet (no network?). Using cached addresses where available."
+    enable_killswitch
+    make_runtime_profile "$profile"
+
+    local extra=()
+    if profile_needs_auth "$profile"; then
+        extra+=(--auth-user-pass "$AUTH_FILE")
     fi
 
     log_msg "Starting OpenVPN with profile ${profile}..."
     /usr/sbin/openvpn \
         --daemon lightos-openvpn \
         --cd "$(dirname "$profile")" \
-        --config "$profile" \
+        --config "$RUNTIME_PROFILE" \
         --writepid "$PID_FILE" \
         --log "$LOG_FILE" \
         --script-security 2 \
