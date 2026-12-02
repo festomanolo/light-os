@@ -303,13 +303,8 @@ reload_remotes() {
                     count=$((count + 1))
                 fi
             done < <(resolve_host_ips "$host")
-        done < <(awk '
-            /^[[:space:]]*(#|;)/ { next }
-            $1 == "remote" && $2 != "" {
-                print $2, ($3 != "" ? $3 : "1194"), ($4 != "" ? $4 : "")
-            }
-        ' "${files[@]}" 2>/dev/null)
-    fi
+        done < <(profile_remotes "$f")
+    done < <(profile_files)
 
     if [ -f "$REMOTES_ALLOW" ]; then
         while IFS=' ' read -r host port proto; do
@@ -346,6 +341,7 @@ reload_remotes() {
 
 enable_killswitch() {
     ensure_tun_device
+    ensure_netfilter
 
     # Create or flush IPv4 chains
     ipt -N "$CHAIN_OUT" 2>/dev/null || ipt -F "$CHAIN_OUT"
