@@ -288,8 +288,6 @@ class HelperSessions:
                     rc = subprocess.call(["/opt/porteus-scripts/xorg/psu", "sh", "-c", sh_cmd])
                 elif shutil.which("pkexec"):
                     rc = subprocess.call(["pkexec", "sh", "-c", sh_cmd])
-                elif os.path.isfile("/opt/porteus-scripts/xorg/psu"):
-                    rc = subprocess.call(["/opt/porteus-scripts/xorg/psu", "sh", "-c", sh_cmd])
                 else:
                     rc = subprocess.call(["sudo", "-n", "sh", "-c", sh_cmd])
                 if rc != 0:
