@@ -654,12 +654,14 @@ print_status() {
     wifi_dev="$(get_wifi_device)"
     local prof needs_auth="no" have_auth="no"
     prof="$(find_active_profile "" 2>/dev/null || printf 'none')"
+    if [ "$prof" != "none" ] && profile_needs_auth "$prof"; then needs_auth="yes"; fi
+    [ -s "$AUTH_FILE" ] && have_auth="yes"
     local rem_count="0"
     [ -f "${STATE_DIR}/remotes.count" ] && rem_count="$(cat "${STATE_DIR}/remotes.count" 2>/dev/null || printf '0')"
 
     if [ "${1:-}" = "--json" ]; then
-        printf '{"killswitch":"%s","openvpn":"%s","tun_dev":"%s","tun_ip":"%s","phys_dev":"%s","profile":"%s","remotes_whitelisted":%s}\n' \
-            "$ks" "$ovpn" "${tun_dev:-}" "${tun_ip:-}" "${wifi_dev:-}" "$prof" "${rem_count:-0}"
+        printf '{"killswitch":"%s","openvpn":"%s","tun_dev":"%s","tun_ip":"%s","phys_dev":"%s","profile":"%s","remotes_whitelisted":%s,"needs_auth":"%s","have_auth":"%s"}\n' \
+            "$ks" "$ovpn" "${tun_dev:-}" "${tun_ip:-}" "${wifi_dev:-}" "$prof" "${rem_count:-0}" "$needs_auth" "$have_auth"
     else
         printf 'Kill Switch : %s\n' "$(printf '%s' "$ks" | tr '[:lower:]' '[:upper:]')"
         printf 'OpenVPN     : %s\n' "$ovpn"
@@ -677,6 +679,10 @@ case "$cmd" in
     boot)
         if cmdline_has_disable || [ "${KILLSWITCH_ENABLED:-1}" = "0" ]; then
             log_msg "Boot cheatcode novpn/nokillswitch or KILLSWITCH_ENABLED=0 detected; skipping kill switch."
+            exit 0
+        fi
+        if [ "${KILLSWITCH_REQUIRE_PROFILE:-1}" = "1" ] && ! have_real_profile; then
+            log_msg "No VPN profile imported yet; kill switch on STANDBY so the machine keeps its network. Import a .ovpn to arm it."
             exit 0
         fi
         enable_killswitch
