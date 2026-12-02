@@ -6,7 +6,7 @@
 case "${1:-start}" in
     start)
         /usr/local/bin/lightos-vpn-killswitch boot
-        /usr/local/bin/lightos-vpn-killswitch connect || true
+        /usr/local/bin/lightos-vpn-killswitch autoconnect || true
         ;;
     stop)
         /usr/local/bin/lightos-vpn-killswitch disconnect || true
