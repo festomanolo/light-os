@@ -11,4 +11,6 @@
 | [Persistence vs Installation](persistence.md) | Difference between LIVE, persistent, and EXT4 install modes |
 | [Embedded Systems](embedded.md) | Using Light OS concepts on embedded / kiosk hardware |
 
+> All documents are linked from the [root README](../README.md) as well.
+
 For the main project README see the [repository root](../README.md).
