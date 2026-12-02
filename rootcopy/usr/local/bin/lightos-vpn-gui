@@ -185,6 +185,11 @@ class LightOSVpnWindow(Gtk.Window):
                 "<span foreground='#1b7f37' weight='bold'>PROTECTED — VPN Tunnel Active &amp; Pre-Wi-Fi Kill Switch Armed</span>"
             )
             self.btn_toggle_ks.set_label("Disable Kill Switch")
+        elif ks == "standby":
+            self.banner_label.set_markup(
+                "<span foreground='#b35900' weight='bold'>STANDBY — No VPN profile yet. Internet is open; import a .ovpn profile to activate the kill switch.</span>"
+            )
+            self.btn_toggle_ks.set_label("Enable Kill Switch")
         elif ks == "armed":
             self.banner_label.set_markup(
                 "<span foreground='#b35900' weight='bold'>LOCKED DOWN — Pre-Wi-Fi Kill Switch Armed (Non-VPN Internet Blocked)</span>"
@@ -196,6 +201,7 @@ class LightOSVpnWindow(Gtk.Window):
             )
             self.btn_toggle_ks.set_label("Enable Kill Switch")
 
+        self.last_status = st
         self.lbl_ks.set_text(f"{ks.upper()} ({rem} whitelisted remote rule(s))")
         self.lbl_ovpn.set_text(ovpn)
         self.lbl_tun.set_text(f"{tun_dev} {f'({tun_ip})' if tun_ip else ''}".strip())
