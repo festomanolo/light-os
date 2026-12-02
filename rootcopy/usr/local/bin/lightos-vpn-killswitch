@@ -615,8 +615,24 @@ import_profile() {
     ' "$DEFAULT_PROFILE")
 
     printf '%s\n' "$DEFAULT_PROFILE" > "${STATE_DIR}/active.profile"
-    reload_remotes
+    have_real_profile || true
     log_msg "Imported OpenVPN profile into ${DEFAULT_PROFILE}"
+    if [ "$want_connect" = "--connect" ]; then
+        disconnect_vpn
+        connect_vpn "$DEFAULT_PROFILE"
+    fi
+}
+
+save_credentials() {
+    local user pass
+    IFS= read -r user || true
+    IFS= read -r pass || true
+    if [ -z "$user" ]; then
+        log_msg "Usage: printf 'user\npassword\n' | lightos-vpn-killswitch credentials"
+        return 1
+    fi
+    ( umask 077; printf '%s\n%s\n' "$user" "$pass" > "$AUTH_FILE" )
+    log_msg "VPN credentials saved to ${AUTH_FILE}"
 }
 
 print_status() {
