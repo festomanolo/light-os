@@ -212,12 +212,41 @@ class LightOSVpnWindow(Gtk.Window):
             try:
                 with open(LOG_FILE, "r", encoding="utf-8", errors="replace") as f:
                     lines = f.readlines()[-60:]
-                self.append_log("".join(lines))
+                self.render_log("".join(lines).strip())
             except Exception:
                 pass
         return True
 
-    def on_connect(self, _btn):
+    def ask_credentials(self):
+        dlg = Gtk.Dialog(title="VPN login", parent=self, modal=True)
+        dlg.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Save", Gtk.ResponseType.OK)
+        box = dlg.get_content_area()
+        box.set_border_width(12)
+        box.set_spacing(8)
+        box.pack_start(Gtk.Label(label="This VPN profile needs a username and password.", xalign=0), False, False, 0)
+        user = Gtk.Entry()
+        user.set_placeholder_text("Username")
+        pw = Gtk.Entry()
+        pw.set_placeholder_text("Password")
+        pw.set_visibility(False)
+        box.pack_start(user, False, False, 0)
+        box.pack_start(pw, False, False, 0)
+        dlg.show_all()
+        resp = dlg.run()
+        creds = (user.get_text(), pw.get_text())
+        dlg.destroy()
+        if resp != Gtk.ResponseType.OK or not creds[0]:
+            return False
+        _, out = run_privileged(["credentials"], stdin_text=f"{creds[0]}\n{creds[1]}\n")
+        if out.strip():
+            self.append_log(out)
+        return True
+
+    def connect_with_auth(self):
+        st = query_status()
+        if st.get("needs_auth") == "yes" and st.get("have_auth") != "yes":
+            if not self.ask_credentials():
+                return
         _, out = run_privileged(["connect"])
         if out.strip():
             self.append_log(out)
