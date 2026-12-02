@@ -1,43 +1,59 @@
-<div align="center"><img src="branding/lightos-logo-pixel-128.png" width="128" alt="Light OS"></div>
+<div align="center">
 
-## Light OS - live USB operating system, by festomanolo
+<img src="branding/lightos-logo-pixel-128.png" width="128" alt="Light OS logo">
 
-Light OS is developed by **festomanolo**. It is a fast live system that runs from a USB stick, built on top of [Porteus](https://porteus.org) (Slackware), and its installer creates a bootable USB with 128MB for persistence.
+# Light OS
 
-- Plug the stick, boot, work. Unplug the stick and the PC reboots into its normal OS: nothing stays behind, RAM is wiped.
-- Light OS root password: **toor**
+**A fast, private live operating system that runs from a USB stick.**
+Plug it in, boot, work — pull it out and the PC is back to its normal OS with nothing left behind.
 
-- Background image source: [Newsweek](https://www.newsweek.com/government-report-new-space-race-nasa-china-1736843)
+[![Release](https://img.shields.io/github/v/release/festomanolo/light-os?label=release)](https://github.com/festomanolo/light-os/releases/latest)
+[![License: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](LICENSE)
+[![Based on Porteus](https://img.shields.io/badge/based%20on-Porteus%20(Slackware)-555)](https://porteus.org)
+[![Docs](https://img.shields.io/badge/docs-60%2B%20guides-brightgreen)](docs/README.md)
 
-- Usage: `bash lightos-usb-install.sh /path/file.iso [/dev/]sdx [it] [--ext4-install]`
-   - When everything is already local and updated as per the latest ISO.
-   - Long option creates a USB bootable installation instead of a LIVE.
-   - Performances LIVE vs EXT4 may greatly vary depending on USB stick.
-   - First EXT4 installation boot is **slow** because lazy mkfs options.
-   - Some USB2 sticks allow legacy boot only, it may be disabled in BIOS.
+<img src="img/lightos-bootscreen-1st-version.png" width="640" alt="Light OS boot screen">
 
-- Usage: `bash lightos-net-install.sh [<type> <url> <arch> <vers>] [/dev/sdx] [it]`
-   - when downloading the ISO and retrieving this repo scripts is needed.
+</div>
 
-- Usage: `bash lightos-mirror-selection.sh [--clean]`
-   - check among the available mirrors the fastest one for downloading.  
+## Why Light OS?
 
-The v0.2.0 has been reported that it works also for [PorteuX](https://github.com/porteux/porteux) but I did not test it and I am not granting the compatibility for the future.
+- **Boots in seconds** — 0.5 s menu, runs straight from the stick, services start in parallel.
+- **Leaves no trace** — unplug the stick and the machine resets; the session lived only in RAM.
+- **VPN kill switch before Wi-Fi** — no traffic leaves the PC outside the OpenVPN tunnel.
+- **Reads every disk** — VOLUMA handles NTFS, APFS, HFS+, ext2/3/4, FAT and exFAT.
+- **Runs on old hardware** — a 2011 ThinkPad X220 with 4 GB of RAM is plenty.
+- **BIOS and UEFI** — one hybrid ISO for both.
 
----
+## Quick start
 
-### Documentation
+1. Download `LightOS-v1.0-x86_64.iso` from the [latest release](https://github.com/festomanolo/light-os/releases/latest).
+2. Write it to a USB stick (2 GB or more):
+   - **Linux:** `sudo dd if=LightOS-v1.0-x86_64.iso of=/dev/sdX bs=4M conv=fsync status=progress`
+   - **Windows:** Rufus in DD mode
+   - **macOS:** [Ndaga Fijo](https://festomanolo.com/ndaga-fijo/) in direct-image mode
+3. Disable Secure Boot, boot from the stick. Log in as `guest` / `guest` (root password `toor` — change both if you use persistence).
 
-| | |
-|--|--|
-| [Install Guide](docs/install-guide.md) | ISO write, LIVE install, EXT4 install, network install |
-| [Troubleshooting](docs/troubleshooting.md) | Boot failures, Wi-Fi, VPN, slow first boot, diagnostics |
-| [Supported Hardware](docs/supported-hardware.md) | CPUs, RAM, USB sticks, graphics, networking |
-| [VPN Kill Switch](docs/vpn-killswitch.md) | Kill switch behaviour, CLI reference, configuration |
-| [VOLUMA Disk Manager](docs/voluma.md) | Filesystem drivers, Copier, Storage Lens |
-| [Kiosk Mode](docs/kiosk-guide.md) | EXT4 lazy init, DEVEL_ZEROING, performance measurement |
-| [Persistence vs Installation](docs/persistence.md) | LIVE, persistent loop, and EXT4 modes compared |
-| [Embedded Systems](docs/embedded.md) | Old hardware, TinyCore, kiosk builder concept |
+Want a stick that keeps your files? Use the installer for a persistent or EXT4 install — see the [Install Guide](docs/install-guide.md).
+
+```bash
+bash lightos-usb-install.sh /path/LightOS-v1.0-x86_64.iso /dev/sdX [kmap] [--ext4-install]
+bash lightos-net-install.sh [<type> <url> <arch> <vers>] [/dev/sdX] [kmap]   # downloads the ISO too
+bash lightos-mirror-selection.sh [--clean]                                     # pick the fastest mirror
+```
+
+Notes: the first boot of an EXT4 install is slow (lazy mkfs); some USB 2 sticks only boot in legacy mode.
+Compatibility with [PorteuX](https://github.com/porteux/porteux) was reported for v0.2.0 but is not tested.
+
+## Documentation
+
+Start with the [Install Guide](docs/install-guide.md), [FAQ](docs/faq.md) and [Troubleshooting](docs/troubleshooting.md).
+The full list of guides — networking, VPN, privacy, disks, multimedia, scripting and more — is in the [documentation index](docs/README.md).
+
+## Contributing
+
+Bug reports, hardware test results and pull requests are welcome. See the [Developer Guide](docs/developer-guide.md) and [Security policy](SECURITY.md).
+If Light OS is useful to you, a ⭐ helps other people find it.
 
 ---
 
@@ -302,3 +318,5 @@ Are you more of an embedded guy/girl? In this case, I suggest [TinyCore](http://
 Light OS is built on [Porteus](https://porteus.org); Porteus is a trademark of its authors.
 
 **Note**: the Light OS logo is a pixelated rendering of the festomanolo mark.
+
+Background image source: [Newsweek](https://www.newsweek.com/government-report-new-space-race-nasa-china-1736843).
