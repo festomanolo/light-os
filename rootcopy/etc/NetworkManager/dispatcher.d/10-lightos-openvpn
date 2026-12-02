@@ -29,7 +29,7 @@ case "$ACTION" in
             exit 0
         fi
         /usr/local/bin/lightos-vpn-killswitch pre-up "$IFACE" >/dev/null 2>&1 || true
-        ( /usr/local/bin/lightos-vpn-killswitch connect >/dev/null 2>&1 & )
+        ( /usr/local/bin/lightos-vpn-killswitch autoconnect >/dev/null 2>&1 </dev/null & )
         ;;
     down|vpn-down)
         if [ -r /proc/cmdline ] && grep -Eq '(^|[[:space:]])(novpn|nokillswitch)([[:space:]]|$)' /proc/cmdline; then
