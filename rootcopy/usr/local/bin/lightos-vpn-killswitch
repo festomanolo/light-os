@@ -639,6 +639,8 @@ print_status() {
     local ks="disabled"
     if is_killswitch_armed; then
         ks="armed"
+    elif ! have_real_profile; then
+        ks="standby"
     fi
     local ovpn="stopped"
     if is_openvpn_running; then
@@ -650,7 +652,7 @@ print_status() {
     tun_ip="$(get_tun_ip)"
     local wifi_dev
     wifi_dev="$(get_wifi_device)"
-    local prof
+    local prof needs_auth="no" have_auth="no"
     prof="$(find_active_profile "" 2>/dev/null || printf 'none')"
     local rem_count="0"
     [ -f "${STATE_DIR}/remotes.count" ] && rem_count="$(cat "${STATE_DIR}/remotes.count" 2>/dev/null || printf '0')"
