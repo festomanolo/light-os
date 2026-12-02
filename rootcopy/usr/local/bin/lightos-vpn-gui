@@ -154,12 +154,21 @@ class LightOSVpnWindow(Gtk.Window):
         log_frame.add(scroller)
         root.pack_start(log_frame, True, True, 0)
 
+        self.last_status = {}
+        self.action_out = ""
+        self.file_log = ""
         self.refresh_status()
         GLib.timeout_add_seconds(3, self.refresh_status)
 
     def append_log(self, text):
-        buf = self.log_view.get_buffer()
-        buf.set_text(text)
+        """Show the result of the last action above the OpenVPN log tail."""
+        self.action_out = text.strip()
+        self.render_log(self.file_log)
+
+    def render_log(self, file_log):
+        self.file_log = file_log
+        parts = [p for p in (self.action_out, file_log) if p]
+        self.log_view.get_buffer().set_text("\n\n".join(parts))
 
     def refresh_status(self):
         st = query_status()
