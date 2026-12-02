@@ -74,6 +74,13 @@ ensure_tun_device() {
     chmod 0666 /dev/net/tun 2>/dev/null || true
 }
 
+ensure_netfilter() {
+    local m
+    for m in ip_tables iptable_filter ipt_REJECT nf_conntrack xt_conntrack ip6_tables ip6table_filter ip6t_REJECT; do
+        modprobe "$m" >/dev/null 2>&1 || true
+    done
+}
+
 ipt() {
     iptables -w 5 "$@" 2>/dev/null || iptables "$@"
 }
@@ -112,6 +119,7 @@ resolve_host_ips() {
         printf '%s\n' "$host"
         return 0
     fi
+    local live=""
     if command -v getent >/dev/null 2>&1; then
         getent ahosts "$host" 2>/dev/null | awk '{print $1}' | sort -u
     fi
