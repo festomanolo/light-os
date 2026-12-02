@@ -558,7 +558,14 @@ connect_vpn() {
         --log "$LOG_FILE" \
         --script-security 2 \
         --up /etc/openvpn/lightos-up.sh \
-        --down /etc/openvpn/lightos-down.sh
+        --down /etc/openvpn/lightos-down.sh \
+        "${extra[@]}"
+    local rc=$?
+    if [ "$rc" -ne 0 ]; then
+        log_msg "OpenVPN failed to start (exit ${rc}). Kill switch stays ARMED. See ${LOG_FILE}."
+        [ -f "$LOG_FILE" ] && tail -n 5 "$LOG_FILE"
+        return 1
+    fi
 
     log_msg "OpenVPN daemon launched (log: ${LOG_FILE})."
 }
@@ -579,7 +586,7 @@ disconnect_vpn() {
 }
 
 import_profile() {
-    local src="${1:-}"
+    local src="${1:-}" want_connect="${2:-}"
     if [ -z "$src" ] || [ ! -f "$src" ]; then
         log_msg "Usage: lightos-vpn-killswitch import /path/to/profile.ovpn"
         return 1
