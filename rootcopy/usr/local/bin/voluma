@@ -731,8 +731,15 @@ class DiskOps:
 
     @staticmethod
     def unmount(device: str):
-        for cmd in (["udisksctl", "unmount", "-b", device], ["umount", device]):
-            if shutil.which(cmd[0]):
+        cmds = [["udisksctl", "unmount", "-b", device], ["umount", device]]
+        if os.geteuid() != 0:
+            # Volumes mounted by root (Porteus automount) need admin rights to unmount
+            if os.path.isfile("/opt/porteus-scripts/xorg/psu"):
+                cmds.append(["/opt/porteus-scripts/xorg/psu", "umount", device])
+            elif shutil.which("pkexec"):
+                cmds.append(["pkexec", "umount", device])
+        for cmd in cmds:
+            if shutil.which(cmd[0]) or os.path.isfile(cmd[0]):
                 p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
                 if p.returncode == 0:
                     return None
