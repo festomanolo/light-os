@@ -24,6 +24,9 @@ REMOTES_ALLOW="${CONF_DIR}/remotes.allow"
 PID_FILE="${STATE_DIR}/openvpn.pid"
 LOG_FILE="/var/log/lightos-openvpn.log"
 ENABLED_FILE="${STATE_DIR}/killswitch.enabled"
+CACHE_FILE="${STATE_DIR}/remotes.cache"
+RUNTIME_PROFILE="${STATE_DIR}/runtime.ovpn"
+AUTH_FILE="${CONF_DIR}/auth.txt"
 
 CHAIN_OUT="LIGHTOS_KS_OUT"
 CHAIN_IN="LIGHTOS_KS_IN"
@@ -42,6 +45,7 @@ KILLSWITCH_ENABLED=1
 AUTO_CONNECT_ON_WIFI=1
 ALLOW_LAN=0
 STRICT_VPN_DNS=1
+KILLSWITCH_REQUIRE_PROFILE=1
 
 if [ -f "$KS_CONF" ]; then
     # shellcheck disable=SC1090
