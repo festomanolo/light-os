@@ -216,11 +216,54 @@ have_real_profile() {
         : > "${STATE_DIR}/profile.ready"
         if profile_needs_auth "$p"; then : > "${STATE_DIR}/needs_auth"; else rm -f "${STATE_DIR}/needs_auth"; fi
         return 0
+    fi
+    rm -f "${STATE_DIR}/profile.ready" "${STATE_DIR}/needs_auth"
+    return 1
+}
+
+profile_needs_auth() {
+    if [ ! -r "$1" ]; then
+        [ -f "${STATE_DIR}/needs_auth" ]
+        return
+    fi
+    awk '{ sub(/\r$/, "") } /^[[:space:]]*(#|;)/ { next } $1 == "auth-user-pass" && $2 == "" { f = 1 } END { exit(f ? 0 : 1) }' "$1" 2>/dev/null
+}
+
+dns_window_open() {
+    ipt -I "$CHAIN_OUT" 1 -p udp --dport 53 -j ACCEPT >/dev/null 2>&1 || true
+    ipt -I "$CHAIN_OUT" 1 -p tcp --dport 53 -j ACCEPT >/dev/null 2>&1 || true
+}
+
+dns_window_close() {
+    while ipt -D "$CHAIN_OUT" -p udp --dport 53 -j ACCEPT >/dev/null 2>&1; do :; done
+    while ipt -D "$CHAIN_OUT" -p tcp --dport 53 -j ACCEPT >/dev/null 2>&1; do :; done
+}
+
+# Look up every VPN server hostname once (opening DNS for that moment only),
+# so the firewall can whitelist the resulting IPs and OpenVPN never needs DNS.
+resolve_remote_hosts() {
+    local tries="${LIGHTOS_RESOLVE_TRIES:-6}" i pending f host port proto
+    for i in $(seq 1 "$tries"); do
+        pending=0
+        dns_window_open
+        while IFS= read -r f; do
+            while read -r host port proto; do
+                is_placeholder_host "$host" && continue
+                is_ipv4 "$host" && continue
+                is_ipv6 "$host" && continue
+                [ -n "$(resolve_host_ips "$host")" ] || pending=1
+            done < <(profile_remotes "$f")
+        done < <(profile_files)
+        dns_window_close
+        [ "$pending" = "0" ] && return 0
+        sleep 1
     done
     return 1
 }
 
-profile_has_configured_remote() {
+# Copy the profile to the runtime location with hostnames replaced by the
+# resolved IPs, so the tunnel can come up while DNS is blocked.
+make_runtime_profile() {
     local prof="$1"
     [ -f "$prof" ] || return 1
     awk '
