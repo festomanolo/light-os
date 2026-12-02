@@ -265,14 +265,18 @@ resolve_remote_hosts() {
 # resolved IPs, so the tunnel can come up while DNS is blocked.
 make_runtime_profile() {
     local prof="$1"
-    [ -f "$prof" ] || return 1
-    awk '
-        /^[[:space:]]*(#|;)/ { next }
-        $1 == "remote" && $2 != "" && $2 != "my-server-1" && $2 != "vpn.example.com" && $2 != "0.0.0.0" {
-            found=1
+    awk -v cache="$CACHE_FILE" '
+        BEGIN {
+            while ((getline line < cache) > 0) {
+                split(line, a, " ")
+                if (!(a[1] in ip) || (a[2] !~ /:/ && ip[a[1]] ~ /:/)) ip[a[1]] = a[2]
+            }
         }
-        END { exit(found ? 0 : 1) }
-    ' "$prof"
+        { sub(/\r$/, "") }
+        $1 == "remote" && ($2 in ip) { $2 = ip[$2]; print; next }
+        { print }
+    ' "$prof" > "$RUNTIME_PROFILE"
+    chmod 0600 "$RUNTIME_PROFILE"
 }
 
 reload_remotes() {
