@@ -284,7 +284,9 @@ class HelperSessions:
                     f"'{helper}' serve --device '{device}' --stage '{stage}' "
                     f"--uid {os.getuid()} --parent {os.getpid()} >/dev/null 2>'{log_path}' &"
                 )
-                if shutil.which("pkexec"):
+                if os.path.isfile("/opt/porteus-scripts/xorg/psu"):
+                    rc = subprocess.call(["/opt/porteus-scripts/xorg/psu", "sh", "-c", sh_cmd])
+                elif shutil.which("pkexec"):
                     rc = subprocess.call(["pkexec", "sh", "-c", sh_cmd])
                 elif os.path.isfile("/opt/porteus-scripts/xorg/psu"):
                     rc = subprocess.call(["/opt/porteus-scripts/xorg/psu", "sh", "-c", sh_cmd])
