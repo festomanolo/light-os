@@ -121,33 +121,100 @@ resolve_host_ips() {
     fi
     local live=""
     if command -v getent >/dev/null 2>&1; then
-        getent ahosts "$host" 2>/dev/null | awk '{print $1}' | sort -u
+        live="$(getent ahosts "$host" 2>/dev/null | awk '{print $1}' | sort -u)"
+    fi
+    if [ -n "$live" ]; then
+        # Remember the answer: DNS is blocked once the kill switch is armed
+        if [ -f "$CACHE_FILE" ]; then
+            grep -v "^${host} " "$CACHE_FILE" > "${CACHE_FILE}.tmp" 2>/dev/null || true
+            mv -f "${CACHE_FILE}.tmp" "$CACHE_FILE" 2>/dev/null || true
+        fi
+        local ip
+        while IFS= read -r ip; do
+            printf '%s %s\n' "$host" "$ip" >> "$CACHE_FILE"
+        done <<< "$live"
+        printf '%s\n' "$live"
+    elif [ -f "$CACHE_FILE" ]; then
+        awk -v h="$host" '$1 == h { print $2 }' "$CACHE_FILE"
     fi
 }
 
-find_active_profile() {
-    local requested="${1:-}"
-    if [ -n "$requested" ] && [ -f "$requested" ]; then
-        printf '%s\n' "$requested"
-        return 0
-    fi
-    if [ -f "${STATE_DIR}/active.profile" ]; then
-        local saved
-        saved="$(cat "${STATE_DIR}/active.profile" 2>/dev/null || true)"
-        if [ -n "$saved" ] && [ -f "$saved" ]; then
-            printf '%s\n' "$saved"
-            return 0
-        fi
-    fi
-    if [ -f "$DEFAULT_PROFILE" ]; then
-        printf '%s\n' "$DEFAULT_PROFILE"
-        return 0
-    fi
+is_placeholder_host() {
+    case "$1" in
+        my-server-1|vpn.example.com|0.0.0.0|"") return 0 ;;
+    esac
+    return 1
+}
+
+profile_files() {
     local f
     for f in "${CONF_DIR}"/*.ovpn "${CONF_DIR}"/*.conf; do
         [ -f "$f" ] || continue
         [ "$(basename "$f")" = "killswitch.conf" ] && continue
         printf '%s\n' "$f"
+    done
+}
+
+# Print "host port proto" for every remote in one profile, honouring the
+# profile-wide "proto" and "port" directives.
+profile_remotes() {
+    awk '
+        { sub(/\r$/, "") }
+        /^[[:space:]]*(#|;)/ { next }
+        $1 == "proto" { gp = $2 }
+        $1 == "port"  { gport = $2 }
+        $1 == "remote" && $2 != "" { n++; h[n] = $2; p[n] = $3; pr[n] = $4 }
+        END {
+            for (i = 1; i <= n; i++) {
+                port = (p[i] != "" ? p[i] : (gport != "" ? gport : "1194"))
+                proto = (pr[i] != "" ? pr[i] : (gp != "" ? gp : "udp"))
+                print h[i], port, proto
+            }
+        }
+    ' "$1" 2>/dev/null
+}
+
+find_active_profile() {
+    local requested="${1:-}"
+    local cands=() c f
+    [ -n "$requested" ] && [ -f "$requested" ] && cands+=("$requested")
+    if [ -f "${STATE_DIR}/active.profile" ]; then
+        c="$(cat "${STATE_DIR}/active.profile" 2>/dev/null || true)"
+        [ -n "$c" ] && [ -f "$c" ] && cands+=("$c")
+    fi
+    [ -f "$DEFAULT_PROFILE" ] && cands+=("$DEFAULT_PROFILE")
+    while IFS= read -r f; do cands+=("$f"); done < <(profile_files)
+    [ "${#cands[@]}" -gt 0 ] || return 1
+    # Prefer the first profile that points at a real server (not the placeholder)
+    for c in "${cands[@]}"; do
+        if profile_has_configured_remote "$c"; then
+            printf '%s\n' "$c"
+            return 0
+        fi
+    done
+    printf '%s\n' "${cands[0]}"
+}
+
+profile_has_configured_remote() {
+    local prof="$1" host port proto
+    [ -f "$prof" ] || return 1
+    while read -r host port proto; do
+        is_placeholder_host "$host" || return 0
+    done < <(profile_remotes "$prof")
+    return 1
+}
+
+# Profiles are root-only (0600). Root records the answers in $STATE_DIR so the
+# unprivileged GUI can show the right status.
+have_real_profile() {
+    if [ "$(id -u)" != "0" ]; then
+        [ -f "${STATE_DIR}/profile.ready" ]
+        return
+    fi
+    local p
+    if p="$(find_active_profile "" 2>/dev/null)" && profile_has_configured_remote "$p"; then
+        : > "${STATE_DIR}/profile.ready"
+        if profile_needs_auth "$p"; then : > "${STATE_DIR}/needs_auth"; else rm -f "${STATE_DIR}/needs_auth"; fi
         return 0
     done
     return 1
