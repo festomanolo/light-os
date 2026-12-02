@@ -588,11 +588,32 @@ disconnect_vpn() {
 import_profile() {
     local src="${1:-}" want_connect="${2:-}"
     if [ -z "$src" ] || [ ! -f "$src" ]; then
-        log_msg "Usage: lightos-vpn-killswitch import /path/to/profile.ovpn"
+        log_msg "Usage: lightos-vpn-killswitch import /path/to/profile.ovpn [--connect]"
         return 1
     fi
+    local srcdir
+    srcdir="$(cd "$(dirname "$src")" && pwd)"
     cp -f "$src" "$DEFAULT_PROFILE"
     chmod 0600 "$DEFAULT_PROFILE"
+
+    # Bring along the certificate/key files the profile refers to by relative path
+    local ref
+    while IFS= read -r ref; do
+        [ -n "$ref" ] || continue
+        case "$ref" in
+            /*|*..*) continue ;;
+        esac
+        if [ -f "${srcdir}/${ref}" ]; then
+            mkdir -p "$(dirname "${CONF_DIR}/${ref}")"
+            cp -f "${srcdir}/${ref}" "${CONF_DIR}/${ref}"
+            chmod 0600 "${CONF_DIR}/${ref}"
+        fi
+    done < <(awk '
+        { sub(/\r$/, "") }
+        /^[[:space:]]*(#|;)/ { next }
+        $1 ~ /^(ca|cert|key|tls-auth|tls-crypt|tls-crypt-v2|pkcs12|secret|dh|crl-verify|extra-certs|auth-user-pass)$/ && $2 != "" { print $2 }
+    ' "$DEFAULT_PROFILE")
+
     printf '%s\n' "$DEFAULT_PROFILE" > "${STATE_DIR}/active.profile"
     reload_remotes
     log_msg "Imported OpenVPN profile into ${DEFAULT_PROFILE}"
