@@ -476,7 +476,12 @@ disable_killswitch() {
 }
 
 is_killswitch_armed() {
-    iptables -C OUTPUT -j "$CHAIN_OUT" >/dev/null 2>&1
+    # Only root may query netfilter; everyone else (the GUI) reads the state file
+    if [ "$(id -u)" = "0" ]; then
+        iptables -C OUTPUT -j "$CHAIN_OUT" >/dev/null 2>&1
+    else
+        [ -f "$ENABLED_FILE" ]
+    fi
 }
 
 is_openvpn_running() {
@@ -509,17 +514,22 @@ connect_vpn() {
     local requested="${1:-}"
     local profile
     if ! profile="$(find_active_profile "$requested")"; then
-        log_msg "No OpenVPN profile found in ${CONF_DIR}. Kill switch remains ARMED."
+        log_msg "No OpenVPN profile found in ${CONF_DIR}. Import one with: lightos-vpn-killswitch import file.ovpn"
+        return 1
+    fi
+
+    # With only the placeholder profile there is nothing to connect to. Do NOT
+    # arm the kill switch then, or the machine would have no network at all.
+    if ! profile_has_configured_remote "$profile"; then
+        log_msg "No real VPN server configured yet (placeholder profile); kill switch on standby, internet left open. Import your .ovpn to activate it."
         return 1
     fi
 
     printf '%s\n' "$profile" > "${STATE_DIR}/active.profile"
 
-    # Always ensure kill switch is armed and remotes are whitelisted before connecting
-    enable_killswitch
-
-    if ! profile_has_configured_remote "$profile"; then
-        log_msg "Profile ${profile} has placeholder remote endpoint; waiting for user .ovpn profile while keeping kill switch ARMED."
+    if is_openvpn_running; then
+        log_msg "OpenVPN is already running."
+        enable_killswitch
         return 0
     fi
 
