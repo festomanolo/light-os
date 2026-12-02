@@ -16,15 +16,35 @@ KILLSWITCH_BIN = "/usr/local/bin/lightos-vpn-killswitch"
 LOG_FILE = "/var/log/lightos-openvpn.log"
 
 
-def run_privileged(args):
-    cmd = [KILLSWITCH_BIN] + list(args)
-    if os.geteuid() != 0:
+def run_privileged(args, stdin_text=None):
+    """Run the kill switch CLI as root, trying pkexec, then psu, then sudo."""
+    base = [KILLSWITCH_BIN] + list(args)
+    if os.geteuid() == 0:
+        attempts = [base]
+    else:
+        attempts = []
+        # psu is Porteus' graphical su wrapper: it picks the running polkit
+        # agent (or gtk-sudo when there is none), so try it first.
+        if os.path.exists("/opt/porteus-scripts/xorg/psu"):
+            attempts.append(["/opt/porteus-scripts/xorg/psu"] + base)
         if os.path.exists("/usr/bin/pkexec"):
-            cmd = ["/usr/bin/pkexec"] + cmd
-        elif os.path.exists("/opt/porteus-scripts/xorg/psu"):
-            cmd = ["/opt/porteus-scripts/xorg/psu", " ".join(cmd)]
-    proc = subprocess.run(cmd, capture_output=True, text=True)
-    return proc.returncode, (proc.stdout or "") + (proc.stderr or "")
+            attempts.append(["/usr/bin/pkexec"] + base)
+        if os.path.exists("/usr/bin/sudo"):
+            attempts.append(["/usr/bin/sudo", "-A"] + base)
+    out = "No way to get administrator rights (pkexec/psu/sudo missing)."
+    rc = 127
+    for cmd in attempts:
+        try:
+            proc = subprocess.run(cmd, input=stdin_text, capture_output=True, text=True, timeout=120)
+        except Exception as exc:  # noqa: BLE001
+            out, rc = str(exc), 1
+            continue
+        rc = proc.returncode
+        out = (proc.stdout or "") + (proc.stderr or "")
+        # 126/127 = could not authorise / start; try the next method
+        if rc not in (126, 127):
+            break
+    return rc, out
 
 
 def query_status():
