@@ -700,6 +700,15 @@ case "$cmd" in
         have_real_profile || log_msg "WARNING: no VPN profile imported; all internet will be blocked until you import one."
         enable_killswitch
         ;;
+    autoconnect)
+        if cmdline_has_disable || [ "${AUTO_CONNECT_ON_WIFI:-1}" != "1" ]; then
+            exit 0
+        fi
+        connect_vpn "${1:-}"
+        ;;
+    credentials)
+        save_credentials
+        ;;
     disable|stop|unlock)
         disable_killswitch
         ;;
@@ -717,7 +726,7 @@ case "$cmd" in
         connect_vpn "${1:-}"
         ;;
     import)
-        import_profile "${1:-}"
+        import_profile "${1:-}" "${2:-}"
         ;;
     status)
         print_status "${1:-}"
@@ -726,7 +735,7 @@ case "$cmd" in
         print_status "--json"
         ;;
     *)
-        printf 'Usage: %s {boot|pre-up|enable|disable|connect|disconnect|restart|import|reload-remotes|status|json}\n' "$0" >&2
+        printf 'Usage: %s {boot|pre-up|enable|disable|connect|autoconnect|disconnect|restart|import|credentials|reload-remotes|status|json}\n' "$0" >&2
         exit 1
         ;;
 esac
