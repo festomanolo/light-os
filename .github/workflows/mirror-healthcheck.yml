@@ -1,0 +1,34 @@
+name: Mirror health check
+
+on:
+  schedule:
+    # Run every Monday at 06:00 UTC
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+jobs:
+  check-mirrors:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check mirrors for valid sha256sums.txt
+        run: |
+          set +e
+          FAIL=0
+          while IFS= read -r mirror; do
+            [[ "$mirror" =~ ^#.*$ || -z "$mirror" ]] && continue
+            url="${mirror%/}/x86_64/current/sha256sums.txt"
+            echo -n "Checking $url ... "
+            content=$(curl -fsSL --max-time 10 "$url" 2>/dev/null)
+            if [[ -z "$content" ]]; then
+              echo "FAIL (empty or unreachable)"
+              FAIL=1
+            elif echo "$content" | grep -qE '^0{64}'; then
+              echo "FAIL (zeroed checksums)"
+              FAIL=1
+            else
+              echo "OK"
+            fi
+          done < lightos-mirror-allhttps.txt
+          exit $FAIL
