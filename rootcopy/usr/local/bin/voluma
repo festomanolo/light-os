@@ -1985,6 +1985,14 @@ def main(argv=None) -> int:
 
     p_disks = sub.add_parser("disks", help="List detected Linux block devices as JSON")
 
+    if argv is None:
+        argv = sys.argv[1:]
+    argv = list(argv)
+    # A bare file argument (e.g. from voluma.desktop's %f) opens that image in the GUI.
+    image_arg = None
+    if argv and not argv[0].startswith("-") and argv[0] not in sub.choices:
+        image_arg = argv[0]
+        argv = argv[1:]
     args, extra = p.parse_known_args(argv)
     if args.version:
         print(f"voluma {__version__}")
@@ -2032,7 +2040,9 @@ def main(argv=None) -> int:
         print(json.dumps({"error": str(e)}), file=sys.stderr)
         return 1
 
-    img = extra[0] if extra and os.path.exists(extra[0]) else None
+    if image_arg is None and extra:
+        image_arg = extra[0]
+    img = image_arg if image_arg and os.path.exists(image_arg) else None
     run_gui(img)
     return 0
 
