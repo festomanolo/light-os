@@ -26,6 +26,21 @@ The v0.2.0 has been reported that it works also for [PorteuX](https://github.com
 
 ---
 
+### Documentation
+
+| | |
+|--|--|
+| [Install Guide](docs/install-guide.md) | ISO write, LIVE install, EXT4 install, network install |
+| [Troubleshooting](docs/troubleshooting.md) | Boot failures, Wi-Fi, VPN, slow first boot, diagnostics |
+| [Supported Hardware](docs/supported-hardware.md) | CPUs, RAM, USB sticks, graphics, networking |
+| [VPN Kill Switch](docs/vpn-killswitch.md) | Kill switch behaviour, CLI reference, configuration |
+| [VOLUMA Disk Manager](docs/voluma.md) | Filesystem drivers, Copier, Storage Lens |
+| [Kiosk Mode](docs/kiosk-guide.md) | EXT4 lazy init, DEVEL_ZEROING, performance measurement |
+| [Persistence vs Installation](docs/persistence.md) | LIVE, persistent loop, and EXT4 modes compared |
+| [Embedded Systems](docs/embedded.md) | Old hardware, TinyCore, kiosk builder concept |
+
+---
+
 ### Light OS features
 
 **Fast boot.** The default boot entry runs straight from the USB stick: it does not wait to copy the whole system into RAM first (the "copy to RAM" entry is still in the menu if you prefer it), the menu timeout is 0.5s, and the kernel runs quiet. The init scripts of the base system already start networking, D-Bus, the logger, ACPI, services and the rest as concurrent background jobs, so Light OS keeps them and does not replace them.
