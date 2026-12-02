@@ -250,6 +250,9 @@ class LightOSVpnWindow(Gtk.Window):
         _, out = run_privileged(["connect"])
         if out.strip():
             self.append_log(out)
+
+    def on_connect(self, _btn):
+        self.connect_with_auth()
         self.refresh_status()
 
     def on_disconnect(self, _btn):
@@ -290,6 +293,7 @@ class LightOSVpnWindow(Gtk.Window):
                 _, out = run_privileged(["import", path])
                 if out.strip():
                     self.append_log(out)
+                self.connect_with_auth()
                 self.refresh_status()
         else:
             dlg.destroy()
