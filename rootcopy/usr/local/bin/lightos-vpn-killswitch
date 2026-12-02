@@ -285,29 +285,14 @@ reload_remotes() {
     ip6t -N "$CHAIN6_REM" 2>/dev/null || true
     ip6t -F "$CHAIN6_REM" 2>/dev/null || true
 
-    local count=0
-    local files=()
-    local f
-    for f in "${CONF_DIR}"/*.ovpn "${CONF_DIR}"/*.conf; do
-        [ -f "$f" ] || continue
-        [ "$(basename "$f")" = "killswitch.conf" ] && continue
-        files+=("$f")
-    done
-
-    if [ "${#files[@]}" -gt 0 ]; then
-        while IFS=' ' read -r host port proto; do
-            [ -n "$host" ] || continue
-            [ "$host" = "my-server-1" ] && continue
-            [ "$host" = "vpn.example.com" ] && continue
-            [ -n "$port" ] || port="1194"
-            proto="$(printf '%s' "${proto:-udp}" | tr '[:upper:]' '[:lower:]')"
-            case "$proto" in
+    local count=0 f host port proto ip
+    while IFS= read -r f; do
+        while read -r host port proto; do
+            is_placeholder_host "$host" && continue
+            case "$(printf '%s' "$proto" | tr '[:upper:]' '[:lower:]')" in
                 tcp*) proto="tcp" ;;
-                udp*) proto="udp" ;;
                 *) proto="udp" ;;
             esac
-
-            local ip
             while IFS= read -r ip; do
                 [ -n "$ip" ] || continue
                 if is_ipv4 "$ip"; then
